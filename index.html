@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkyRush</title>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="top">
+      <div id="ringCount">START</div>
+      <div id="timer">0:00.00</div>
+      <div id="best"></div>
+    </div>
+    <div id="message"></div>
+    <div id="speedo">
+      <div id="speed">0</div>
+      <div id="speedUnit">km/h</div>
+      <div id="mach"></div>
+      <div id="surge"><div class="pip"><i></i></div><div class="pip"><i></i></div><div class="pip"><i></i></div></div>
+      <div id="surgeLabel">SURGE · Shift / E / RMB</div>
+    </div>
+    <div id="alt">ALT <b id="altVal">0</b> m<br />NEXT <b id="distVal">–</b></div>
+    <canvas id="minimap" width="200" height="200"></canvas>
+    <div id="vignette"></div>
+    <div id="flash"></div>
+  </div>
+
+  <div id="overlay">
+    <div class="panel">
+      <h1>SKY<span>RUSH</span></h1>
+      <p class="tag">Open-world speed flying. Hit every ring. Go fast.</p>
+      <div id="loading">Generating world…</div>
+      <button id="play" class="hidden">Click to fly</button>
+      <div class="controls">
+        <div><kbd>Mouse</kbd> steer</div>
+        <div><kbd>W</kbd> fly forward</div>
+        <div><kbd>S</kbd> brake / hover</div>
+        <div><kbd>A</kbd><kbd>D</kbd> strafe</div>
+        <div><kbd>Space</kbd> / <kbd>Ctrl</kbd> up / down</div>
+        <div><kbd>Shift</kbd> / <kbd>E</kbd> / <kbd>RMB</kbd> SURGE</div>
+        <div><kbd>R</kbd> restart course</div>
+        <div><kbd>I</kbd> invert mouse · <kbd>M</kbd> mute</div>
+      </div>
+      <p class="hint">Fly through the <b class="g">green START</b> ring to begin. The <b class="y">gold arrow</b> always points to your next ring. Dive to gain speed. Rings refill a Surge charge.</p>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
