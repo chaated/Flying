@@ -94,3 +94,5 @@ pattern rules are in `shaders.js`.
   arp. Cruising adds hats, bass and the kick, and flat-out racing gives you the full groove with
   snare fills. Inside the cave the mix goes muffled and echoey and the bells multiply.
   Ring chimes are tuned to whatever chord is playing.
+
+See [ROADMAP.md](ROADMAP.md) for planned work, priorities and known tech debt.
