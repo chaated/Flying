@@ -18,6 +18,31 @@ npm run dev      # open the printed URL (http://localhost:5173)
 
 `npm run build` writes a static build to `dist/` that you can host anywhere.
 
+**Project status:** playable prototype. There's one open world, one 27-ring course, one ability
+(Surge), keyboard and mouse controls, and a procedural soundtrack. It hasn't been tested on
+real GPUs yet. That's the top item in [ROADMAP.md](ROADMAP.md).
+
+## Documentation
+
+| File | For |
+| --- | --- |
+| [README.md](README.md) | What the game is, running it, controls, code map |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it works: startup, frame loop, world gen, shaders, collision, hero rig, audio, how-tos |
+| [ROADMAP.md](ROADMAP.md) | Priorities: planned features, abilities, controller support, known tech debt |
+| [CLAUDE.md](CLAUDE.md) | Project rules, commands and gotchas for AI agents and new contributors |
+
+## Development & testing
+
+```bash
+npx playwright install chromium   # once, on a new machine
+npm test              # build + headless load + autopilot flies the whole course (no errors, no collisions)
+npm run screenshots   # tour of every set piece + hero poses → artifacts/screenshots/
+npm run music         # offline soundtrack render + loudness / clipping / harmony checks → artifacts/soundtrack.wav
+```
+
+The tools run headless Chromium with software WebGL, so they're good for checking that
+things work and how they look, but not for measuring performance.
+
 ## Controls
 
 | Input | Action |
@@ -73,6 +98,7 @@ The route:
 | `src/music.js` | Generative space-psych soundtrack (see below) |
 | `src/minimap.js` | Top-down map |
 | `src/main.js` | Bootstrap, HUD, game loop, bloom |
+| `tools/` | Test and inspection scripts behind `npm test`, `npm run screenshots` and `npm run music` |
 
 To change the course, edit `buildCourse` in `layout.js`. Scenery is placed so it
 stays clear of the route automatically. To change the look, the colour and
@@ -95,4 +121,5 @@ pattern rules are in `shaders.js`.
   snare fills. Inside the cave the mix goes muffled and echoey and the bells multiply.
   Ring chimes are tuned to whatever chord is playing.
 
-See [ROADMAP.md](ROADMAP.md) for planned work, priorities and known tech debt.
+See [ROADMAP.md](ROADMAP.md) for planned work, priorities and known tech debt, and
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how everything fits together.

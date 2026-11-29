@@ -124,12 +124,12 @@ Candidates, roughly in order of how much fun each adds for the effort:
       Fix: use an `AudioWorklet` or a Worker-driven clock, or a longer lookahead.
 
 ### Code health
-- [ ] **No automated tests or CI.** The checks used during development (Playwright autopilot that
-      flies the whole course, screenshot tours, offline soundtrack render and analysis) were
-      throwaway scripts. Move them into the repo as `npm test` tasks:
-  - course completion and collision regression (autopilot)
-  - soundtrack render: no NaN values, no clipping, chord tones correct
-  - a smoke test that the page loads with no console errors
+- [x] **Automated end-to-end checks.** `npm test` (load + autopilot course run),
+      `npm run screenshots` and `npm run music` (offline render + harmony checks) live in `tools/`.
+- [ ] **No CI yet.** Run `npm test` and `npm run music` on every push in GitHub Actions. Playwright
+      needs `npx playwright install --with-deps chromium`, and software WebGL makes `npm test` take about a minute.
+- [ ] **Hard-coded tool data.** `tools/screenshots.mjs` hard-codes ring indices per set piece, and the
+      autopilot's braking thresholds assume the current `TUNING`. Derive them from `layout.js` instead.
 - [ ] **No linter or formatter.** Add ESLint and Prettier.
 - [ ] **Move world gen to a Worker.** The heightfield, tree/crystal/mushroom placement and
       collision data are generated synchronously at startup. Do it in a Web Worker
@@ -146,7 +146,7 @@ Candidates, roughly in order of how much fun each adds for the effort:
 - [ ] **Bundle size.** three.js alone is over 500 kB minified (Vite warns). Consider manual chunking
       and/or importing only the needed three.js modules.
 - [ ] **Remove or gate the debug hook.** `window.__game` and `window.__camOverride` are always on.
-      Keep them behind a `?debug` URL flag.
+      Keep them behind a `?debug` URL flag (and have `tools/` load the page with `?debug`).
 - [ ] **Tune the shaders in one place.** Colour and brightness constants are scattered across the
       shader bodies in `shaders.js`, `world.js` (sky) and `hero.js` (flames). Pull the
       main ones into named uniforms or constants so the look can be retuned in one place.
