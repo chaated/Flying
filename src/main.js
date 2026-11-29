@@ -10,8 +10,9 @@ const $ = (id) => document.getElementById(id);
 await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
 const { buildWorld } = await import('./world.js');
-const { buildForest } = await import('./vegetation.js');
-const { buildCity } = await import('./city.js');
+const { buildFeatures } = await import('./features.js');
+const { buildCave } = await import('./cave.js');
+const { createExplosions } = await import('./explosions.js');
 const { buildCourse } = await import('./course.js');
 const { createPlayer } = await import('./player.js');
 const { createEffects } = await import('./effects.js');
@@ -23,24 +24,25 @@ const canvas = $('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.0;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.5, 14000);
 
-const world = buildWorld(scene, renderer);
-const forest = buildForest(scene);
-buildCity(scene);
+const world = buildWorld(scene);
+const features = buildFeatures(scene);
+buildCave(scene);
+const explosions = createExplosions(scene);
 const course = buildCourse(scene);
 const player = createPlayer(scene, camera);
 const effects = createEffects(scene);
 const audio = createAudio();
-const drawMinimap = createMinimap($('minimap'), course.rings);
+const drawMinimap = createMinimap($('minimap'), course.rings, features.islands);
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.7, 0.5, 0.92);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.7, 0.4, 0.8);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -65,14 +67,17 @@ function message(html, secs = 2) {
   msgTimer = secs;
 }
 let flash = 0;
+let finale = 0;
 function updateBest() {
   $('best').textContent = course.best != null ? `BEST ${fmt(course.best)}` : '';
 }
 updateBest();
 
-course.onStart = () => { audio.chime(); flash = 1; player.addCharge(1); message('GO!', 1.2); };
-course.onPass = () => { audio.chime(); flash = 1; player.addCharge(1); };
-course.onFinish = (t, isBest) => {
+course.onStart = (r) => { audio.chime(); flash = 1; player.addCharge(1); message('GO!', 1.2); explosions.explode(r.pos, 1.2, 0.35); };
+course.onPass = (r) => { audio.chime(); flash = 1; player.addCharge(1); explosions.explode(r.pos, 0.9, Math.random()); };
+course.onFinish = (t, isBest, r) => {
+  finale = 4.5;
+  explosions.explode(r.pos, 3, 0.85);
   audio.chime(true);
   flash = 1;
   const prev = course.splits.length;
@@ -150,7 +155,15 @@ function frame() {
   course.update(active ? dt : 0, t, player.state.pos, player.state.prevPos);
   effects.update(dt, camera, player);
   world.update(dt, t, camera);
-  forest.update(camera, scene.fog.far);
+  features.update(dt);
+  explosions.update(dt, player.state.pos, player.state.fwd);
+  if (finale > 0) {
+    finale -= dt;
+    if (Math.random() < dt * 8) {
+      const p = player.state.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 900, 150 + Math.random() * 500, (Math.random() - 0.5) * 900));
+      explosions.explode(p, 2 + Math.random() * 2.5, Math.random());
+    }
+  }
   audio.setSpeed(active ? player.state.speed : 0, player.state.surgeKick);
 
   // HUD
@@ -182,5 +195,5 @@ requestAnimationFrame(frame);
 
 // Handy for debugging from the console.
 const worldMod = await import('./world.js');
-const cityMod = await import('./city.js');
-window.__game = { player, course, camera, scene, restart, renderer, worldMod, cityMod };
+const layoutMod = await import('./layout.js');
+window.__game = { player, course, camera, scene, restart, renderer, worldMod, layoutMod, explosions };

@@ -1,7 +1,8 @@
 // Small top-down map: pre-rendered terrain + live rings / player.
-import { HALF, WORLD_SIZE, groundHeight, cityMask, forestDensity, WATER_LEVEL } from './world.js';
+import { HALF, WORLD_SIZE, groundHeight, WATER_LEVEL, SPIRES } from './world.js';
+import { PLANETS, CAVE } from './layout.js';
 
-export function createMinimap(canvas, rings) {
+export function createMinimap(canvas, rings, islands = []) {
   const S = canvas.width;
   const base = document.createElement('canvas');
   base.width = base.height = S;
@@ -13,20 +14,35 @@ export function createMinimap(canvas, rings) {
       const wz = -HALF + (y + 0.5) / S * WORLD_SIZE;
       const h = groundHeight(wx, wz);
       let r, g, b;
-      if (h < WATER_LEVEL) { r = 40; g = 100; b = 150; }
-      else if (cityMask(wx, wz) > 0.6) { r = 120; g = 120; b = 125; }
-      else if (h > 850) { r = 230; g = 235; b = 240; }
-      else if (h > 450) { r = 120; g = 112; b = 100; }
+      if (h < WATER_LEVEL) { r = 255; g = 60; b = 200; }
+      else if (Math.hypot(wx - SPIRES.x, wz - SPIRES.z) < SPIRES.r) { r = 70; g = 200; b = 230; }
       else {
-        const f = forestDensity(wx, wz);
-        r = 100 - f * 55; g = 145 - f * 50; b = 70 - f * 30;
+        const t = Math.min(1, h / 900);
+        r = 40 + t * 120; g = 20 + t * 40; b = 70 + t * 110;
+        if (Math.abs((h / 26) % 1) < 0.12) { r += 40; g += 30; b += 60; }
       }
-      const shade = 0.85 + Math.min(0.25, h / 2000);
+      const shade = 1;
       const o = (y * S + x) * 4;
       img.data[o] = r * shade; img.data[o + 1] = g * shade; img.data[o + 2] = b * shade; img.data[o + 3] = 255;
     }
   }
   bctx.putImageData(img, 0, 0);
+  const toM = (v) => (v + HALF) / WORLD_SIZE * S;
+  const circle = (x, z, rad, fill, stroke) => {
+    bctx.beginPath(); bctx.arc(toM(x), toM(z), Math.max(1.5, rad / WORLD_SIZE * S), 0, Math.PI * 2);
+    if (fill) { bctx.fillStyle = fill; bctx.fill(); }
+    if (stroke) { bctx.strokeStyle = stroke; bctx.stroke(); }
+  };
+  for (const isl of islands) circle(isl.x, isl.z, isl.r, 'rgba(120,255,180,0.55)');
+  for (const p of PLANETS) { circle(p.c.x, p.c.z, p.r, 'rgba(255,200,80,0.8)'); circle(p.c.x, p.c.z, p.ring[1], null, 'rgba(255,200,80,0.6)'); }
+  bctx.strokeStyle = 'rgba(80,255,255,0.9)'; bctx.lineWidth = 3;
+  for (const c of [CAVE.curve1, CAVE.curve2]) {
+    bctx.beginPath();
+    for (let t = 0; t <= 1; t += 0.05) { const p = c.getPoint(t); t ? bctx.lineTo(toM(p.x), toM(p.z)) : bctx.moveTo(toM(p.x), toM(p.z)); }
+    bctx.stroke();
+  }
+  circle(CAVE.geode.c.x, CAVE.geode.c.z, CAVE.geode.r, 'rgba(80,255,255,0.7)');
+  bctx.lineWidth = 1;
   const ctx = canvas.getContext('2d');
   const toMap = (v) => (v + HALF) / WORLD_SIZE * S;
 

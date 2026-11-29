@@ -43,7 +43,7 @@ export function createEffects(scene) {
   const sprayLife = new Float32Array(S);
   const sprayGeo = new THREE.BufferGeometry();
   sprayGeo.setAttribute('position', new THREE.BufferAttribute(sprayPos, 3));
-  const sprayMat = new THREE.PointsMaterial({ color: 0xe8f6ff, size: 1.6, transparent: true, opacity: 0.8, depthWrite: false });
+  const sprayMat = new THREE.PointsMaterial({ color: 0xff9cf0, size: 2.0, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.8, depthWrite: false });
   const spray = new THREE.Points(sprayGeo, sprayMat);
   spray.frustumCulled = false;
   scene.add(spray);
@@ -62,7 +62,57 @@ export function createEffects(scene) {
     shocks.push(m);
   }
 
+  // ---- Rainbow trail ribbon behind the flyer.
+  const TN = 90;
+  const trailPts = [];
+  const trailPos = new Float32Array(TN * 2 * 3);
+  const trailCol = new Float32Array(TN * 2 * 3);
+  const trailGeo = new THREE.BufferGeometry();
+  trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+  trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
+  const tIdx = [];
+  for (let i = 0; i < TN - 1; i++) { const a = i * 2; tIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  trailGeo.setIndex(tIdx);
+  const trail = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({
+    vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  }));
+  trail.frustumCulled = false;
+  scene.add(trail);
+  const tint = new THREE.Color();
+  const seg = new THREE.Vector3(), toCam = new THREE.Vector3(), w = new THREE.Vector3();
+  let trailT = 0;
+
+  function updateTrail(dt, camera, s) {
+    trailT += dt;
+    const p = s.pos.clone().addScaledVector(s.fwd, -2.2);
+    p.y -= 0.2;
+    trailPts.unshift(p);
+    if (trailPts.length > TN) trailPts.pop();
+    const vis = THREE.MathUtils.smoothstep(s.speed, 30, 200);
+    for (let i = 0; i < TN; i++) {
+      const q = trailPts[Math.min(i, trailPts.length - 1)];
+      const qn = trailPts[Math.min(i + 1, trailPts.length - 1)];
+      seg.copy(q).sub(qn);
+      if (seg.lengthSq() < 1e-6) seg.copy(s.fwd);
+      toCam.copy(camera.position).sub(q);
+      w.crossVectors(seg, toCam).normalize();
+      const f = i / (TN - 1);
+      const width = (0.4 + f * 3.2) * (1 + s.surgeKick);
+      const o = i * 6;
+      trailPos[o] = q.x + w.x * width; trailPos[o + 1] = q.y + w.y * width; trailPos[o + 2] = q.z + w.z * width;
+      trailPos[o + 3] = q.x - w.x * width; trailPos[o + 4] = q.y - w.y * width; trailPos[o + 5] = q.z - w.z * width;
+      tint.setHSL((f * 1.2 - trailT * 0.4 + 10) % 1, 1, 0.55);
+      const a = (1 - f) * (1 - f) * vis * 1.4 * (i < 2 ? 0 : 1);
+      trailCol[o] = trailCol[o + 3] = tint.r * a;
+      trailCol[o + 1] = trailCol[o + 4] = tint.g * a;
+      trailCol[o + 2] = trailCol[o + 5] = tint.b * a;
+    }
+    trailGeo.attributes.position.needsUpdate = true;
+    trailGeo.attributes.color.needsUpdate = true;
+  }
+
   function update(dt, camera, player) {
+    updateTrail(dt, camera, player.state);
     const s = player.state;
     const speed = s.speed;
     const dir = s.moveDir;
@@ -83,8 +133,9 @@ export function createEffects(scene) {
       const x = pts[i * 3], y = pts[i * 3 + 1], z = pts[i * 3 + 2];
       linePos[o] = x; linePos[o + 1] = y; linePos[o + 2] = z;
       linePos[o + 3] = x - dir.x * len; linePos[o + 4] = y - dir.y * len; linePos[o + 5] = z - dir.z * len;
-      const b = 0.55 + (i % 7) * 0.06;
-      lineCol[o] = b; lineCol[o + 1] = b; lineCol[o + 2] = b * 1.05;
+      const hue = (i * 0.618) % 1;
+      tint.setHSL(hue, 0.9, 0.7);
+      lineCol[o] = tint.r; lineCol[o + 1] = tint.g; lineCol[o + 2] = tint.b;
       lineCol[o + 3] = 0; lineCol[o + 4] = 0; lineCol[o + 5] = 0;
     }
     geo.attributes.position.needsUpdate = true;

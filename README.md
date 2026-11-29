@@ -1,11 +1,12 @@
 # SkyRush
 
-An open-world flying game about going **fast**: fly like a caped superhero over a
-16 × 16 km world of forest, rivers, a lake, a city and snow-capped mountains, and
-race a ring course in the style of skyriding races.
+A psychedelic open-world flying game about going **fast**. Fly like a caped
+superhero through a 16 × 16 km world of neon contour-lined hills, plasma seas,
+floating islands, ringed planets, giant glowing mushrooms, crystal spires and a
+floating cave, and race a ring course in the style of skyriding races.
 
 Built with [Three.js](https://threejs.org/) + [Vite](https://vite.dev/). Everything
-(terrain, trees, city, sounds) is generated in code, so there are no asset files.
+(world, shaders, effects, sounds) is generated in code, so there are no asset files.
 
 ## Run it
 
@@ -42,25 +43,33 @@ npm run dev      # open the printed URL (http://localhost:5173)
   diving while Surging gets you well past Mach 2.
 - Your best time is saved in your browser.
 
-The route goes from the northern foothills down through the forest, skims across the
-lake, climbs to a high ring, dives into the river canyon and follows it under the
-bridge, runs a long straight east (a good place to Surge), then threads the city
-streets between the towers, and finishes over the southern forest.
+The route:
+
+1. From the start you thread the gap between a ringed planet and its rings.
+2. You dive to skim the plasma lake, fly under a floating island and through a falling column of light.
+3. Into the floating cave: a twisting tunnel opens into a giant crystal geode, then a second tunnel takes you out.
+4. You follow the plasma river, then punch through another planet's rings.
+5. A slalom through the crystal spires, then low under the caps of the giant mushrooms.
+6. The finish is in the gap of the ring around the last floating island, and it ends with fireworks.
 
 ## Code map
 
 | File | What it does |
 | --- | --- |
-| `src/world.js` | Height function and biome layout (river, lake, city area, mountain rim), terrain mesh, water, sky, clouds, lights |
-| `src/vegetation.js` | Tens of thousands of instanced trees, split into 1 km chunks for culling |
-| `src/city.js` | City grid, towers with a window shader, bridge, collision boxes |
-| `src/course.js` | Ring definitions, highlighting, pass detection, timer, guide arrow |
+| `src/shaders.js` | Shared shader library (palette, noise, fog) and every custom material: terrain, sea, crystal, mushroom, island, planet, saturn ring, light column, cave |
+| `src/world.js` | Height field (river, lake, mesas, spiky mountain rim), terrain, plasma sea, nebula sky with ringed planets |
+| `src/layout.js` | Positions of the set pieces (planets, hero islands, cave path) and the course route |
+| `src/features.js` | Crystal clusters, giant mushrooms, floating islands, planets, crystal spires, spinning floaters, torus knots |
+| `src/cave.js` | The tunnel → geode → tunnel cave: geometry and its collision |
+| `src/colliders.js` | Cylinder and sphere obstacles in a spatial grid |
+| `src/course.js` | Ring highlighting, pass detection, timer, guide arrow |
 | `src/player.js` | Flight model (`TUNING` holds every speed/handling constant), hero model, chase camera |
-| `src/effects.js` | Speed streaks, water spray, Surge and sonic-boom shock rings |
+| `src/effects.js` | Speed streaks, rainbow trail, plasma spray, Surge and sonic-boom shock rings |
+| `src/explosions.js` | GPU particle fireworks (ambient, ring bursts, finish finale) |
 | `src/audio.js` | Procedural WebAudio: wind, Surge, sonic boom, chimes |
 | `src/minimap.js` | Top-down map |
 | `src/main.js` | Bootstrap, HUD, game loop, bloom |
 
-To add biomes later, change `computeHeight`, the colour rules in `buildTerrain`
-(`world.js`) and the tree placement rules in `vegetation.js`. To change the course,
-edit the `DEF` list at the top of `course.js`.
+To change the course, edit `buildCourse` in `layout.js`. Scenery is placed so it
+stays clear of the route automatically. To change the look, the colour and
+pattern rules are in `shaders.js`.

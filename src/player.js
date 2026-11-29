@@ -2,7 +2,8 @@
 // dives build speed, Surge stacks on top.
 import * as THREE from 'three';
 import { groundHeight, WATER_LEVEL, HALF } from './world.js';
-import { collidersNear } from './city.js';
+import { resolveShapes } from './colliders.js';
+import { resolveCave } from './cave.js';
 
 export const TUNING = {
   cruise: 300,          // m/s with W held on the level
@@ -100,6 +101,7 @@ export function createPlayer(scene, camera) {
     impact: 0,
     altitude: 0,
     nearWater: false,
+    inCave: false,
     yawRate: 0,
     invertY: false,
     fwd: new THREE.Vector3(),
@@ -135,7 +137,7 @@ export function createPlayer(scene, camera) {
   function place({ pos, yaw, pitch }) {
     s.pos.copy(pos); s.prevPos.copy(pos);
     s.yaw = yaw; s.pitch = pitch; s.roll = 0;
-    s.speed = 0; s.lateral.set(0, 0, 0);
+    s.speed = 0; s.lateral.set(0, 0, 0); s.inCave = false;
     s.charges = TUNING.surgeCharges; s.rechargeT = 0;
     euler.set(pitch, yaw, 0);
     s.quat.setFromEuler(euler);
@@ -158,52 +160,47 @@ export function createPlayer(scene, camera) {
     s.charges = Math.min(TUNING.surgeCharges, s.charges + n);
   }
 
+  const caveHit = { hit: false, normal: new THREE.Vector3() };
+  const hitN = new THREE.Vector3();
+
+  // Slide along a surface with normal n (pointing out of the obstacle).
+  function slide(nx, ny, nz) {
+    hitN.set(nx, ny, nz);
+    const into = -s.moveDir.dot(hitN);
+    if (into <= 0) return;
+    s.moveDir.addScaledVector(hitN, into);
+    if (s.moveDir.lengthSq() < 1e-4) s.moveDir.copy(hitN);
+    s.moveDir.normalize();
+    s.speed *= 1 - Math.min(0.8, into * 0.9);
+    if (into > 0.2 && s.speed > 30) s.impact = Math.max(s.impact, into);
+  }
+
   function resolveCollisions() {
-    // Terrain / water surface.
+    // The floating cave (tunnel walls from inside, rock from outside).
+    s.inCave = resolveCave(s.pos, s.inCave, 3, caveHit);
+    if (caveHit.hit) slide(caveHit.normal.x, caveHit.normal.y, caveHit.normal.z);
+
+    // Terrain / sea surface.
     const g = groundHeight(s.pos.x, s.pos.z);
     const floor = g + 2.2;
     if (s.pos.y < floor) {
-      const pen = floor - s.pos.y;
       s.pos.y = floor;
       if (s.moveDir.y < 0) {
-        // Scrape: lose speed proportional to how steeply we hit.
         const steep = -s.moveDir.y;
         s.speed *= 1 - Math.min(0.6, steep * 0.7);
         s.moveDir.y = 0; s.moveDir.normalize();
         if (steep > 0.25 && s.speed > 60) s.impact = Math.max(s.impact, steep);
       }
-      if (pen > 0.5 && s.speed > 200) s.impact = Math.max(s.impact, 0.15);
     }
     if (s.pos.y < WATER_LEVEL + 1.0) s.pos.y = WATER_LEVEL + 1.0;
-    if (s.pos.y > 4000) s.pos.y = 4000;
-    // World bounds.
+    if (s.pos.y > 5000) s.pos.y = 5000;
     const lim = HALF - 200;
     if (Math.abs(s.pos.x) > lim) { s.pos.x = Math.sign(s.pos.x) * lim; s.moveDir.x *= -0.2; }
     if (Math.abs(s.pos.z) > lim) { s.pos.z = Math.sign(s.pos.z) * lim; s.moveDir.z *= -0.2; }
 
-    // Buildings / bridge.
-    const list = collidersNear(s.pos.x, s.pos.z);
-    if (!list) return;
-    const R = 1.6;
-    for (const b of list) {
-      if (s.pos.x < b.minX - R || s.pos.x > b.maxX + R || s.pos.z < b.minZ - R || s.pos.z > b.maxZ + R || s.pos.y < b.minY - R || s.pos.y > b.maxY + R) continue;
-      const pens = [
-        [s.pos.x - (b.minX - R), 'x', -1], [(b.maxX + R) - s.pos.x, 'x', 1],
-        [s.pos.z - (b.minZ - R), 'z', -1], [(b.maxZ + R) - s.pos.z, 'z', 1],
-        [s.pos.y - (b.minY - R), 'y', -1], [(b.maxY + R) - s.pos.y, 'y', 1],
-      ];
-      pens.sort((a, c) => a[0] - c[0]);
-      const [d, axis, sign] = pens[0];
-      s.pos[axis] += sign * d;
-      const into = -s.moveDir[axis] * sign;
-      if (into > 0) {
-        s.moveDir[axis] = 0;
-        if (s.moveDir.lengthSq() < 1e-4) s.moveDir.set(0, 1, 0);
-        s.moveDir.normalize();
-        s.speed *= 1 - Math.min(0.85, into);
-        if (into > 0.2 && s.speed > 30) s.impact = Math.max(s.impact, into);
-      }
-    }
+    // Spires, mushrooms, islands, planets.
+    const n = resolveShapes(s.pos, 1.8);
+    if (n) slide(n.x, n.y, n.z);
   }
 
   function update(dt, active) {
@@ -299,7 +296,10 @@ export function createPlayer(scene, camera) {
     // --- Chase camera ---
     camQ.slerp(s.quat, 1 - Math.exp(-7 * dt));
     const speedT = Math.min(1, s.speed / 900);
-    camOffset.set(0, 3.8 + speedT * 0.6, 10 + speedT * 3.5 + s.surgeKick * 4);
+    // Pull the camera in tight inside the cave so it can't clip through the walls.
+    s.camTight = THREE.MathUtils.lerp(s.camTight ?? 0, s.inCave ? 1 : 0, 1 - Math.exp(-4 * dt));
+    const ct = 1 - s.camTight * 0.4;
+    camOffset.set(0, (3.8 + speedT * 0.6) * ct, (10 + speedT * 3.5 + s.surgeKick * 4) * ct);
     camOffset.applyQuaternion(camQ);
     camera.position.copy(s.pos).add(camOffset);
     // Keep the camera above ground.
