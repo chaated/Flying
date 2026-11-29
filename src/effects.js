@@ -62,57 +62,64 @@ export function createEffects(scene) {
     shocks.push(m);
   }
 
-  // ---- Rainbow trail ribbon behind the flyer.
+  // ---- Twin rainbow contrails from the rocket nozzles.
   const TN = 90;
-  const trailPts = [];
-  const trailPos = new Float32Array(TN * 2 * 3);
-  const trailCol = new Float32Array(TN * 2 * 3);
-  const trailGeo = new THREE.BufferGeometry();
-  trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
-  trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
-  const tIdx = [];
-  for (let i = 0; i < TN - 1; i++) { const a = i * 2; tIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-  trailGeo.setIndex(tIdx);
-  const trail = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({
-    vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-  }));
-  trail.frustumCulled = false;
-  scene.add(trail);
   const tint = new THREE.Color();
   const seg = new THREE.Vector3(), toCam = new THREE.Vector3(), w = new THREE.Vector3();
   let trailT = 0;
 
-  function updateTrail(dt, camera, s) {
+  function makeTrail(hueShift) {
+    const pts = [];
+    const pos = new Float32Array(TN * 2 * 3);
+    const col = new Float32Array(TN * 2 * 3);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const idx = [];
+    for (let i = 0; i < TN - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({
+      vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    }));
+    m.frustumCulled = false;
+    scene.add(m);
+    return function update(camera, s, anchor) {
+      pts.unshift(anchor.clone());
+      if (pts.length > TN) pts.pop();
+      const vis = THREE.MathUtils.smoothstep(s.speed, 30, 200);
+      for (let i = 0; i < TN; i++) {
+        const q = pts[Math.min(i, pts.length - 1)];
+        const qn = pts[Math.min(i + 1, pts.length - 1)];
+        seg.copy(q).sub(qn);
+        if (seg.lengthSq() < 1e-6) seg.copy(s.fwd);
+        toCam.copy(camera.position).sub(q);
+        w.crossVectors(seg, toCam).normalize();
+        const f = i / (TN - 1);
+        const width = (0.1 + f * 1.3) * (1 + s.surgeKick * 1.5);
+        const o = i * 6;
+        pos[o] = q.x + w.x * width; pos[o + 1] = q.y + w.y * width; pos[o + 2] = q.z + w.z * width;
+        pos[o + 3] = q.x - w.x * width; pos[o + 4] = q.y - w.y * width; pos[o + 5] = q.z - w.z * width;
+        tint.setHSL((f * 1.2 - trailT * 0.4 + hueShift + 10) % 1, 1, 0.55);
+        // Fade out close to the camera so the chase view never looks through a ribbon.
+        const near = THREE.MathUtils.smoothstep(toCam.length(), 14, 45);
+        const a = (1 - f) * (1 - f) * vis * 0.5 * near;
+        col[o] = col[o + 3] = tint.r * a;
+        col[o + 1] = col[o + 4] = tint.g * a;
+        col[o + 2] = col[o + 5] = tint.b * a;
+      }
+      g.attributes.position.needsUpdate = true;
+      g.attributes.color.needsUpdate = true;
+    };
+  }
+  const trails = [makeTrail(0), makeTrail(0.5)];
+  const anchor = new THREE.Vector3();
+  function updateTrail(dt, camera, player) {
     trailT += dt;
-    const p = s.pos.clone().addScaledVector(s.fwd, -2.2);
-    p.y -= 0.2;
-    trailPts.unshift(p);
-    if (trailPts.length > TN) trailPts.pop();
-    const vis = THREE.MathUtils.smoothstep(s.speed, 30, 200);
-    for (let i = 0; i < TN; i++) {
-      const q = trailPts[Math.min(i, trailPts.length - 1)];
-      const qn = trailPts[Math.min(i + 1, trailPts.length - 1)];
-      seg.copy(q).sub(qn);
-      if (seg.lengthSq() < 1e-6) seg.copy(s.fwd);
-      toCam.copy(camera.position).sub(q);
-      w.crossVectors(seg, toCam).normalize();
-      const f = i / (TN - 1);
-      const width = (0.4 + f * 3.2) * (1 + s.surgeKick);
-      const o = i * 6;
-      trailPos[o] = q.x + w.x * width; trailPos[o + 1] = q.y + w.y * width; trailPos[o + 2] = q.z + w.z * width;
-      trailPos[o + 3] = q.x - w.x * width; trailPos[o + 4] = q.y - w.y * width; trailPos[o + 5] = q.z - w.z * width;
-      tint.setHSL((f * 1.2 - trailT * 0.4 + 10) % 1, 1, 0.55);
-      const a = (1 - f) * (1 - f) * vis * 1.4 * (i < 2 ? 0 : 1);
-      trailCol[o] = trailCol[o + 3] = tint.r * a;
-      trailCol[o + 1] = trailCol[o + 4] = tint.g * a;
-      trailCol[o + 2] = trailCol[o + 5] = tint.b * a;
-    }
-    trailGeo.attributes.position.needsUpdate = true;
-    trailGeo.attributes.color.needsUpdate = true;
+    trails.forEach((tr, i) => tr(camera, player.state, player.hero.nozzleWorld(i, anchor)));
   }
 
   function update(dt, camera, player) {
-    updateTrail(dt, camera, player.state);
+    updateTrail(dt, camera, player);
     const s = player.state;
     const speed = s.speed;
     const dir = s.moveDir;

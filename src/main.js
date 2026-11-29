@@ -35,7 +35,7 @@ const features = buildFeatures(scene);
 buildCave(scene);
 const explosions = createExplosions(scene);
 const course = buildCourse(scene);
-const player = createPlayer(scene, camera);
+const player = createPlayer(scene, camera, renderer);
 const effects = createEffects(scene);
 const audio = createAudio();
 const drawMinimap = createMinimap($('minimap'), course.rings, features.islands);
@@ -151,6 +151,7 @@ function frame() {
   t += dt;
 
   player.update(dt, active);
+  if (window.__camOverride) window.__camOverride(camera, player); // debug / screenshot hook
   checkSoundBarrier();
   course.update(active ? dt : 0, t, player.state.pos, player.state.prevPos);
   effects.update(dt, camera, player);

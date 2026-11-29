@@ -233,11 +233,11 @@ export function buildWorld(scene) {
   scene.add(sky);
 
   // Lights only matter for the hero (standard materials); everything else is custom-shaded.
-  scene.add(new THREE.HemisphereLight(0xd0a0ff, 0x302050, 1.6));
-  const key = new THREE.DirectionalLight(0xfff0ff, 2.2);
+  scene.add(new THREE.HemisphereLight(0xc090ff, 0x281848, 0.7));
+  const key = new THREE.DirectionalLight(0xfff0ff, 1.6);
   key.position.set(0.35, 0.8, 0.25).multiplyScalar(100);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0x40ffe0, 1.4);
+  const rim = new THREE.DirectionalLight(0x40ffe0, 1.6);
   rim.position.set(-0.5, 0.2, -0.8).multiplyScalar(100);
   scene.add(rim);
 

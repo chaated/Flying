@@ -1,9 +1,10 @@
-// Flight model, hero model, chase camera. Tuned for speed: cruise ~1100 km/h,
+// Flight model and chase camera (the hero model lives in hero.js). Tuned for speed: cruise ~1100 km/h,
 // dives build speed, Surge stacks on top.
 import * as THREE from 'three';
 import { groundHeight, WATER_LEVEL, HALF } from './world.js';
 import { resolveShapes } from './colliders.js';
 import { resolveCave } from './cave.js';
+import { createHero } from './hero.js';
 
 export const TUNING = {
   cruise: 300,          // m/s with W held on the level
@@ -21,71 +22,8 @@ export const TUNING = {
   mouseSens: 0.0022,
 };
 
-function buildHero() {
-  const g = new THREE.Group();
-  const suit = new THREE.MeshStandardMaterial({ color: 0x1f4fbf, roughness: 0.45, metalness: 0.1 });
-  const skin = new THREE.MeshStandardMaterial({ color: 0xe0b48f, roughness: 0.7 });
-  const accent = new THREE.MeshStandardMaterial({ color: 0xd62a2a, roughness: 0.5 });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.3, metalness: 0.6 });
-
-  // Body lies along -Z (forward), as if flying horizontally.
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.8, 4, 10), suit);
-  torso.rotation.x = Math.PI / 2;
-  g.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), skin);
-  head.position.set(0, 0.1, -0.78);
-  g.add(head);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.23, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1a1410 }));
-  hair.position.copy(head.position).add(new THREE.Vector3(0, 0.02, 0.02));
-  hair.rotation.x = -0.6;
-  g.add(hair);
-  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.05, 6, 16), gold);
-  belt.position.z = 0.32;
-  g.add(belt);
-  const emblem = new THREE.Mesh(new THREE.CircleGeometry(0.16, 5), gold);
-  emblem.position.set(0, -0.33, -0.25);
-  emblem.rotation.x = Math.PI / 2;
-  g.add(emblem);
-  // Arms stretched forward (one fist forward, classic pose).
-  const armGeo = new THREE.CapsuleGeometry(0.09, 0.7, 4, 8);
-  const armL = new THREE.Mesh(armGeo, suit);
-  armL.rotation.x = Math.PI / 2;
-  armL.position.set(-0.22, 0.05, -1.05);
-  const armR = new THREE.Mesh(armGeo, suit);
-  armR.rotation.x = Math.PI / 2;
-  armR.position.set(0.3, -0.05, -0.4);
-  armR.rotation.z = 0.3;
-  const fist = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), accent);
-  fist.position.set(-0.22, 0.05, -1.5);
-  g.add(armL, armR, fist);
-  // Legs trailing.
-  const legGeo = new THREE.CapsuleGeometry(0.12, 0.85, 4, 8);
-  for (const s of [-1, 1]) {
-    const leg = new THREE.Mesh(legGeo, suit);
-    leg.rotation.x = Math.PI / 2;
-    leg.position.set(s * 0.14, -0.02, 1.05);
-    g.add(leg);
-    const boot = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.25, 4, 8), accent);
-    boot.rotation.x = Math.PI / 2;
-    boot.position.set(s * 0.14, -0.02, 1.6);
-    g.add(boot);
-  }
-  // Cape: a subdivided plane that ripples.
-  const capeGeo = new THREE.PlaneGeometry(0.9, 1.9, 6, 14);
-  capeGeo.rotateX(-Math.PI / 2);
-  capeGeo.translate(0, 0, 0.95);
-  const cape = new THREE.Mesh(capeGeo, new THREE.MeshStandardMaterial({ color: 0xc81e1e, side: THREE.DoubleSide, roughness: 0.8 }));
-  cape.position.set(0, 0.3, -0.45);
-  cape.userData.base = capeGeo.attributes.position.array.slice();
-  g.add(cape);
-  g.userData.cape = cape;
-  g.scale.setScalar(1.25);
-  return g;
-}
-
-export function createPlayer(scene, camera) {
-  const hero = buildHero();
-  scene.add(hero);
+export function createPlayer(scene, camera, renderer) {
+  const hero = createHero(scene, renderer);
 
   const s = {
     pos: new THREE.Vector3(),
@@ -286,12 +224,12 @@ export function createPlayer(scene, camera) {
     // --- Hero pose ---
     const targetRoll = THREE.MathUtils.clamp(s.yawRate * 0.35, -1.1, 1.1) - strafe * 0.35;
     s.roll = THREE.MathUtils.lerp(s.roll, targetRoll, 1 - Math.exp(-6 * dt));
-    hero.position.copy(s.pos);
-    // At low speed stand more upright (hover pose).
-    const hover = 1 - THREE.MathUtils.smoothstep(s.speed, 15, 90);
-    euler.set(s.pitch + hover * 1.25, s.yaw, s.roll);
-    hero.quaternion.setFromEuler(euler);
-    animateCape(hero.userData.cape, s.speed, performance.now() / 1000);
+    hero.root.position.copy(s.pos);
+    // Hovering: stay level whatever the camera is doing. Flying: follow the pitch.
+    const flyT = THREE.MathUtils.smoothstep(s.speed, 15, 140);
+    euler.set(s.pitch * flyT, s.yaw, s.roll);
+    hero.root.quaternion.setFromEuler(euler);
+    hero.update(dt, s, { throttle, brake, strafe, vert });
 
     // --- Chase camera ---
     camQ.slerp(s.quat, 1 - Math.exp(-7 * dt));
@@ -299,7 +237,7 @@ export function createPlayer(scene, camera) {
     // Pull the camera in tight inside the cave so it can't clip through the walls.
     s.camTight = THREE.MathUtils.lerp(s.camTight ?? 0, s.inCave ? 1 : 0, 1 - Math.exp(-4 * dt));
     const ct = 1 - s.camTight * 0.4;
-    camOffset.set(0, (3.8 + speedT * 0.6) * ct, (10 + speedT * 3.5 + s.surgeKick * 4) * ct);
+    camOffset.set(0, (3.1 + speedT * 0.7) * ct, (7.8 + speedT * 4.5 + s.surgeKick * 4) * ct);
     camOffset.applyQuaternion(camQ);
     camera.position.copy(s.pos).add(camOffset);
     // Keep the camera above ground.
@@ -328,19 +266,4 @@ export function createPlayer(scene, camera) {
     set onImpact(f) { onImpact = f; },
     keys,
   };
-}
-
-function animateCape(cape, speed, t) {
-  const pos = cape.geometry.attributes.position;
-  const base = cape.userData.base;
-  const amp = 0.05 + Math.min(1, speed / 300) * 0.12;
-  const freq = 6 + Math.min(1, speed / 400) * 22;
-  for (let i = 0; i < pos.count; i++) {
-    const z = base[i * 3 + 2];
-    const along = Math.max(0, z);
-    pos.array[i * 3 + 1] = base[i * 3 + 1] + Math.sin(t * freq - along * 5 + base[i * 3] * 3) * amp * along
-      - (1 - Math.min(1, speed / 60)) * along * 0.9;
-  }
-  pos.needsUpdate = true;
-  cape.geometry.computeVertexNormals();
 }

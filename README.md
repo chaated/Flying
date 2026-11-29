@@ -1,7 +1,7 @@
 # SkyRush
 
-A psychedelic open-world flying game about going **fast**. Fly like a caped
-superhero through a 16 × 16 km world of neon contour-lined hills, plasma seas,
+A psychedelic open-world flying game about going **fast**. Fly as a retro
+rocket-pack astronaut through a 16 × 16 km world of neon contour-lined hills, plasma seas,
 floating islands, ringed planets, giant glowing mushrooms, crystal spires and a
 floating cave, and race a ring course in the style of skyriding races.
 
@@ -63,7 +63,8 @@ The route:
 | `src/cave.js` | The tunnel → geode → tunnel cave: geometry and its collision |
 | `src/colliders.js` | Cylinder and sphere obstacles in a spatial grid |
 | `src/course.js` | Ring highlighting, pass detection, timer, guide arrow |
-| `src/player.js` | Flight model (`TUNING` holds every speed/handling constant), hero model, chase camera |
+| `src/player.js` | Flight model (`TUNING` holds every speed/handling constant), collisions, chase camera |
+| `src/hero.js` | The rocket-pack astronaut: procedural model, jointed rig, jet flames, and the pose logic for hover, cruise, turns, braking and Surge |
 | `src/effects.js` | Speed streaks, rainbow trail, plasma spray, Surge and sonic-boom shock rings |
 | `src/explosions.js` | GPU particle fireworks (ambient, ring bursts, finish finale) |
 | `src/audio.js` | Procedural WebAudio: wind, Surge, sonic boom, chimes |
