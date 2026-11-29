@@ -73,7 +73,7 @@ function updateBest() {
 }
 updateBest();
 
-course.onStart = (r) => { audio.chime(); flash = 1; player.addCharge(1); message('GO!', 1.2); explosions.explode(r.pos, 1.2, 0.35); };
+course.onStart = (r) => { audio.chime(); audio.accent(); flash = 1; player.addCharge(1); message('GO!', 1.2); explosions.explode(r.pos, 1.2, 0.35); };
 course.onPass = (r) => { audio.chime(); flash = 1; player.addCharge(1); explosions.explode(r.pos, 0.9, Math.random()); };
 course.onFinish = (t, isBest, r) => {
   finale = 4.5;
@@ -136,6 +136,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyR' && active) restart();
   if (e.code === 'KeyI') { player.state.invertY = !player.state.invertY; message(player.state.invertY ? 'Mouse Y inverted' : 'Mouse Y normal', 1.2); }
   if (e.code === 'KeyM') { const m = audio.toggleMute(); message(m ? 'Muted' : 'Sound on', 1); }
+  if (e.code === 'KeyN') { const on = audio.toggleMusic(); message(on ? 'Music on' : 'Music off', 1); }
 });
 
 // ---------------------------------------------------------------------------
@@ -166,6 +167,11 @@ function frame() {
     }
   }
   audio.setSpeed(active ? player.state.speed : 0, player.state.surgeKick);
+  // Soundtrack builds with speed (and a bit more while racing).
+  audio.setMusicState(
+    Math.min(1, player.state.speed / 380 + (course.running ? 0.12 : 0) + player.state.surgeKick * 0.2),
+    player.state.inCave,
+  );
 
   // HUD
   const s = player.state;

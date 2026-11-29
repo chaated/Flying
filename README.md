@@ -6,7 +6,8 @@ floating islands, ringed planets, giant glowing mushrooms, crystal spires and a
 floating cave, and race a ring course in the style of skyriding races.
 
 Built with [Three.js](https://threejs.org/) + [Vite](https://vite.dev/). Everything
-(world, shaders, effects, sounds) is generated in code, so there are no asset files.
+(world, shaders, effects, sound effects *and the music*) is generated in code, so there are
+no asset files.
 
 ## Run it
 
@@ -29,7 +30,8 @@ npm run dev      # open the printed URL (http://localhost:5173)
 | **Shift / E / right mouse** | **Surge**: big speed boost, 3 charges, one recharges every 5 s |
 | R | Restart the course |
 | I | Invert mouse Y |
-| M | Mute |
+| M | Mute everything |
+| N | Music on / off |
 | Arrow keys | Steer without the mouse |
 
 ## The course
@@ -67,10 +69,28 @@ The route:
 | `src/hero.js` | The rocket-pack astronaut: procedural model, jointed rig, jet flames, and the pose logic for hover, cruise, turns, braking and Surge |
 | `src/effects.js` | Speed streaks, rainbow trail, plasma spray, Surge and sonic-boom shock rings |
 | `src/explosions.js` | GPU particle fireworks (ambient, ring bursts, finish finale) |
-| `src/audio.js` | Procedural WebAudio: wind, Surge, sonic boom, chimes |
+| `src/audio.js` | Procedural WebAudio sound effects: wind, Surge, sonic boom, ring chimes (tuned to the current chord) |
+| `src/music.js` | Generative space-psych soundtrack (see below) |
 | `src/minimap.js` | Top-down map |
 | `src/main.js` | Bootstrap, HUD, game loop, bloom |
 
 To change the course, edit `buildCourse` in `layout.js`. Scenery is placed so it
 stays clear of the route automatically. To change the look, the colour and
 pattern rules are in `shaders.js`.
+
+## The soundtrack
+
+`src/music.js` is a small synth studio and sequencer written in Web Audio. It uses no samples.
+
+- **Instruments:** detuned-saw pads, a square/saw arpeggio, a saw + sine-sub bass,
+  synthesized kick, snare, hats and crash, FM "star twinkle" bells, and a gliding
+  vibrato lead.
+- **Effects:** a convolution reverb whose impulse is generated noise, a
+  stereo ping-pong delay, a 4-stage sweeping phaser, and kick-driven pumping on the pads.
+- **Song:** 116 BPM in D minor, with a 32-bar A A B A form. The B section
+  borrows Gm9 → E♭maj7♯11 → B♭maj9 → A7sus4 for a trippy lift. The lead melody is
+  composed fresh every time it comes around, and it avoids clashing with the chord.
+- **Reactive:** intensity follows your speed. Hovering gives you pads and a sparse
+  arp. Cruising adds hats, bass and the kick, and flat-out racing gives you the full groove with
+  snare fills. Inside the cave the mix goes muffled and echoey and the bells multiply.
+  Ring chimes are tuned to whatever chord is playing.

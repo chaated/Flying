@@ -67,12 +67,12 @@ export function createHero(scene, renderer) {
   const dark = new THREE.MeshStandardMaterial({ color: 0x1b1328, roughness: 0.55, metalness: 0.3, envMap: env });
   const chrome = new THREE.MeshPhysicalMaterial({
     color: 0xd8ccff, metalness: 1, roughness: 0.14, envMap: env, envMapIntensity: 0.9,
-    iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessRange: [180, 650],
+    iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 650,
   });
   const brass = new THREE.MeshPhysicalMaterial({ color: 0xe0a24a, metalness: 1, roughness: 0.28, envMap: env, envMapIntensity: 0.8 });
   const visorMat = new THREE.MeshPhysicalMaterial({
     color: 0xffa040, metalness: 1, roughness: 0.05, envMap: env, envMapIntensity: 1.3,
-    iridescence: 1, iridescenceIOR: 2.0, iridescenceThicknessRange: [250, 900],
+    iridescence: 1, iridescenceIOR: 2.0, iridescenceThicknessMinimum: 250, iridescenceThicknessMaximum: 900,
     emissive: new THREE.Color(0xff3ad0), emissiveIntensity: 0.25,
   });
   const neonA = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 2.6, 2.4) });  // cyan

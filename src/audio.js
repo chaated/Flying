@@ -1,7 +1,9 @@
 // Procedural audio (no asset files): wind that roars with speed, surge whoosh,
-// ring chimes, impact thud.
+// ring chimes tuned to the music, impact thud, and the generative soundtrack.
+import { createMusic } from './music.js';
+
 export function createAudio() {
-  let ctx = null, master, windGain, windFilter, rumbleGain, noiseBuf;
+  let ctx = null, master, windGain, windFilter, rumbleGain, noiseBuf, music = null;
   let muted = false;
 
   function init() {
@@ -31,6 +33,9 @@ export function createAudio() {
     rumbleGain = ctx.createGain(); rumbleGain.gain.value = 0;
     rumble.connect(lp).connect(rumbleGain).connect(master);
     rumble.start();
+
+    music = createMusic(ctx, master, noiseBuf);
+    music.start();
   }
 
   function setSpeed(speed, surgeKick) {
@@ -38,7 +43,7 @@ export function createAudio() {
     const t = ctx.currentTime;
     const n = Math.min(1, speed / 900);
     windFilter.frequency.setTargetAtTime(250 + n * 2200 + surgeKick * 800, t, 0.1);
-    windGain.gain.setTargetAtTime(0.02 + n * 0.32 + surgeKick * 0.15, t, 0.1);
+    windGain.gain.setTargetAtTime(0.02 + n * 0.2 + surgeKick * 0.12, t, 0.1);
     rumbleGain.gain.setTargetAtTime(Math.max(0, n - 0.2) * 0.9, t, 0.15);
   }
 
@@ -70,15 +75,18 @@ export function createAudio() {
   function chime(final = false) {
     if (!ctx) return;
     const t = ctx.currentTime;
-    const notes = final ? [784, 988, 1175, 1568] : [880, 1320];
+    // Notes come from the chord the soundtrack is playing right now.
+    const chord = music ? music.chordFreqs(1) : [587, 880, 1175];
+    const notes = final ? [...chord, chord[0] * 2] : [chord[2] ?? chord[0], chord[chord.length - 1]];
     notes.forEach((hz, i) => {
       const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = hz;
       const g = ctx.createGain();
-      const s = t + i * (final ? 0.11 : 0.07);
-      g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.35, s + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, s + 0.5);
-      o.connect(g).connect(master); o.start(s); o.stop(s + 0.55);
+      const s = t + i * (final ? 0.09 : 0.06);
+      g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.3, s + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + 0.6);
+      o.connect(g).connect(master); o.start(s); o.stop(s + 0.65);
     });
+    if (final && music) music.finale();
   }
 
   let lastImpact = 0;
@@ -99,5 +107,13 @@ export function createAudio() {
     return muted;
   }
 
-  return { init, setSpeed, surge, boom, chime, impact, toggleMute };
+  function setMusicState(intensity, inCave) {
+    if (!music) return;
+    music.setIntensity(intensity);
+    music.setCave(inCave);
+  }
+  function toggleMusic() { return music ? music.toggle() : false; }
+  function accent() { if (music) music.accent(); }
+
+  return { init, setSpeed, surge, boom, chime, impact, toggleMute, setMusicState, toggleMusic, accent };
 }
