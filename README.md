@@ -18,6 +18,10 @@ npm run dev      # open the printed URL (http://localhost:5173)
 
 `npm run build` writes a static build to `dist/` that you can host anywhere.
 
+**Play in the browser:** https://chaated.github.io/Flying/. Every push to the main branch
+redeploys it through `.github/workflows/deploy.yml` (GitHub Pages, with Source set to "GitHub Actions").
+A desktop browser with a mouse is needed; there are no touch controls yet.
+
 **Project status:** playable prototype. There's one open world, one 27-ring course, one ability
 (Surge), keyboard and mouse controls, and a procedural soundtrack. It hasn't been tested on
 real GPUs yet. That's the top item in [ROADMAP.md](ROADMAP.md).

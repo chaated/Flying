@@ -103,7 +103,8 @@ Candidates, roughly in order of how much fun each adds for the effort:
       easier to see in the chase view (they mostly show when turning).
 - [ ] **Minimap**: player-centred rotating mode and zoom; show the cave route more clearly.
 - [ ] **Photo mode** (freeze time, free camera). The screenshot hook in `main.js` could become this.
-- [ ] **Deploy**: a GitHub Pages workflow so the game is playable from a link.
+- [x] **Deploy**: a GitHub Pages workflow so the game is playable from a link
+      (https://chaated.github.io/Flying/, `.github/workflows/deploy.yml`).
 
 ---
 
